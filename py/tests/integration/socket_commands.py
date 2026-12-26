@@ -26,6 +26,7 @@ race a thread pool.
 
 import asyncio
 import json
+import logging
 from unittest import mock
 
 import pytest
@@ -47,6 +48,43 @@ def send(sock, **msg):
 def send_raw(sock, message):
     """Dispatch an already-encoded message, for the malformed-input cases."""
     asyncio.run(sock.on_message(message))
+
+
+@pytest.mark.parametrize(
+    "socket_factory",
+    [open_sub, open_source],
+    ids=["subscriber", "source"],
+)
+@pytest.mark.parametrize(
+    "message",
+    [
+        "{invalid json",
+        "[]",
+        '"hello"',
+        "null",
+        "123",
+        b"\xff",
+    ],
+    ids=[
+        "invalid-json",
+        "array",
+        "string",
+        "null",
+        "number",
+        "invalid-utf8",
+    ],
+)
+def test_socket_drops_malformed_messages(env, socket_factory, message, caplog):
+    sock = socket_factory(env)
+
+    with caplog.at_level(logging.WARNING):
+        send_raw(sock, message)
+
+    assert any(
+        record.levelno == logging.WARNING
+        and "Ignoring malformed WebSocket message" in record.getMessage()
+        for record in caplog.records
+    )
 
 
 def pane(win="win_0", ptype="plot", content=None, **extra):
