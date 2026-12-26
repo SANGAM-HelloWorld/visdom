@@ -91,9 +91,7 @@ def close_reason(message):
 def _decode_socket_message(message):
     """Decode a WebSocket message and validate its JSON structure."""
     try:
-        msg = tornado.escape.json_decode(
-            tornado.escape.to_basestring(message)
-        )
+        msg = tornado.escape.json_decode(tornado.escape.to_basestring(message))
     except (TypeError, ValueError):
         logging.warning(
             "Ignoring malformed WebSocket message: invalid JSON or encoding"
@@ -101,9 +99,7 @@ def _decode_socket_message(message):
         return None
 
     if not isinstance(msg, dict):
-        logging.warning(
-            "Ignoring malformed WebSocket message: expected a JSON object"
-        )
+        logging.warning("Ignoring malformed WebSocket message: expected a JSON object")
         return None
 
     return msg
